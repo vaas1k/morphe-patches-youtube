@@ -26,11 +26,28 @@ Click the button below, or manually add this repo URL to Morphe Manager: `https:
 
 ### 🛠️ Building locally
 
-- Run `./gradlew buildAndroid`
-- The built patches `.mpp` file is found in `patches/build/libs/patches-*.mpp`
+- Set JDK 21 and Android SDK (`JAVA_HOME="/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"`, `ANDROID_HOME="$HOME/Library/Android/sdk"` on macOS).
+- Run `./gradlew :patches:buildAndroid --no-daemon` (or use [`scripts/build-and-patch-dev.sh`](scripts/build-and-patch-dev.sh) to build and patch a side-by-side `YouTube Dev` APK).
+- The built patches `.mpp` file is found in `patches/build/libs/patches-*.mpp`.
 - Patch using [Morphe-Desktop](https://github.com/MorpheApp/morphe-desktop) or Morphe Manager together with the official Morphe Patches bundle.
 
 See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation) for more information.
+
+## 📚 Documentation & Wiki
+
+Full developer documentation lives in [`docs/wiki/`](docs/wiki) (and mirrors to the [GitHub Wiki](https://github.com/vaas1k/morphe-patches-youtube/wiki)):
+
+- [Home](docs/wiki/Home.md) — Overview & patch index
+- [Architecture and Patches](docs/wiki/Architecture-and-Patches.md) — Add-on architecture, hooks, and runtime internals
+- [Development and Patching Guide](docs/wiki/Development-and-Patching-Guide.md) — macOS build, side-by-side CLI patching, DEX checks, and smali pitfalls
+- [YouTube Internals and Pitfalls](docs/wiki/YouTube-Internals-and-Pitfalls.md) — `ElementProtoParser`, `ByteStore$CppProxy`, and Innertube findings
+- [Android and HyperOS Testing](docs/wiki/Android-HyperOS-Testing.md) — `adb` deep links, 128 KiB logcat streaming, and verification checklist
+- [Release and CI](docs/wiki/Release-and-CI.md) — Semantic release, `main`/`dev` backmerge, and Wiki sync
+
+Helper scripts in [`scripts/`](scripts):
+- [`scripts/build-and-patch-dev.sh`](scripts/build-and-patch-dev.sh) — Build `.mpp` and patch side-by-side `app.morphe.android.youtube.dev`
+- [`scripts/adb-debug-watch.sh`](scripts/adb-debug-watch.sh) — Stream filtered `logcat` live while opening a test URL
+- [`scripts/sync-wiki.sh`](scripts/sync-wiki.sh) — Push [`docs/wiki/`](docs/wiki) pages to `.wiki.git`
 
 ## 📜 License
 
