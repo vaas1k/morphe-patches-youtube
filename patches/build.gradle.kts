@@ -10,17 +10,16 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.template"
+group = "app.vaas1k.morphe"
 
 patches {
-    // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "vaas1k YouTube Patches"
+        description = "Personal Morphe add-on patches for YouTube Android"
+        source = "git@github.com:vaas1k/morphe-patches-youtube.git"
+        author = "vaas1k"
         contact = "na"
-        website = "na"
+        website = "https://github.com/vaas1k/morphe-patches-youtube"
         license = "GPLv3"
     }
 }

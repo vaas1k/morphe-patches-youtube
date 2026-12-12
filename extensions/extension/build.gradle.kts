@@ -3,5 +3,9 @@ extension {
 }
 
 android {
-    namespace = "app.template.extension"
+    namespace = "app.vaas1k.morphe.extension"
+}
+
+dependencies {
+    compileOnly(project(":extensions:extension:stub"))
 }
