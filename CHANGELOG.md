@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/vaas1k/morphe-patches-youtube/compare/v1.1.0...v1.1.1) (2026-12-16)
+
+### 🐛 Bug Fixes
+
+* **gemini-ask:** migrate PlayerOverlayButton API for Morphe 2.6+ ([1a0ef9d](https://github.com/vaas1k/morphe-patches-youtube/commit/1a0ef9de1ba1ba81cad65126586361b9fe546ac4))
+
 ## [1.1.0](https://github.com/vaas1k/morphe-patches-youtube/compare/v1.0.0...v1.1.0) (2026-12-12)
 
 ### ✨ New Features
