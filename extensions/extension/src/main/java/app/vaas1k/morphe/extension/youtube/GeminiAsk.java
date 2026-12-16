@@ -7,7 +7,6 @@ import android.widget.Toast;
 
 import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.youtube.addon.AddOnApi;
-import app.morphe.extension.youtube.patches.LegacyPlayerControlsPatch;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.videoplayer.PlayerOverlayButton;
 
@@ -18,16 +17,9 @@ public final class GeminiAsk {
 
     /** Called from AddOnManager.registerAddOns(). */
     public static void register() {
-        AddOnApi.addPlayerOverlayButtonsListener(controls -> {
-            if (!LegacyPlayerControlsPatch.RESTORE_OLD_PLAYER_BUTTONS) {
-                PlayerOverlayButton.addButton(controls, ICON, BUTTON::get, GeminiAsk::onClick, null);
-            }
-        });
-        AddOnApi.addLegacyPlayerControlsListener(controls -> {
-            if (LegacyPlayerControlsPatch.RESTORE_OLD_PLAYER_BUTTONS) {
-                AddOnApi.createLegacyButton("gemini", controls, ICON, BUTTON, GeminiAsk::onClick, null);
-            }
-        });
+        // Morphe 2.6+: one overlay API for both the new and the old player style; add-ons pass a null PlayerButton id.
+        AddOnApi.addPlayerOverlayButtonsListener(controls ->
+                PlayerOverlayButton.addButton(controls, null, ICON, BUTTON::get, GeminiAsk::onClick, null));
     }
 
     static void onClick(View v) {
