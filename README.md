@@ -27,7 +27,33 @@ Click the button below, or manually add this repo URL to Morphe Manager: `https:
 ## 🛡️ Antivirus Scan
 
 <!-- AV_SCAN_START -->
-_Scan report will be published automatically on release._
+[![Jotti AV: 14/14 clean](https://img.shields.io/badge/Jotti%20AV-14%2F14%20clean-brightgreen?style=flat-square)](https://virusscan.jotti.org/en-US/filescanjob/3ftiho5gly)
+
+| File | Release | Result | Scan date | SHA-256 | Report |
+|---|---|---|---|---|---|
+| `patches-1.1.1.mpp` | `v1.1.1` | Clean (`0/14` threats) | December 25, 2026 at 12:51:54 PM GMT+1 | `2821435c1a7c3036a1876967ff1b7c1181401e5b0c07f30b32c5c1c5cac83cfc` | [Open Jotti report ↗](https://virusscan.jotti.org/en-US/filescanjob/3ftiho5gly) |
+
+<details>
+<summary>Detailed scan results (14 antivirus engines)</summary>
+
+| Engine | Signatures | Verdict |
+|---|---|---|
+| Avast | Dec 25, 2026 | Clean |
+| BitDefender | Dec 25, 2026 | Clean |
+| ClamAV | Dec 24, 2026 | Clean |
+| Cyren | Dec 25, 2026 | Clean |
+| Dr. Web | Dec 25, 2026 | Clean |
+| eScan | Dec 25, 2026 | Clean |
+| Fortinet | Dec 25, 2026 | Clean |
+| G DATA | Dec 25, 2026 | Clean |
+| Ikarus | Dec 25, 2026 | Clean |
+| K7 AV | Dec 25, 2026 | Clean |
+| Kaspersky | Dec 25, 2026 | Clean |
+| Trend Micro | Dec 24, 2026 | Clean |
+| VBA32 | Dec 25, 2026 | Clean |
+| ZXCore | Dec 25, 2026 | Clean |
+
+</details>
 <!-- AV_SCAN_END -->
 
 ### 🛠️ Building locally
