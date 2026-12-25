@@ -75,7 +75,7 @@ jobs:
     needs: release
     if: ${{ !cancelled() && (needs.release.outputs.new_release_published == 'true' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:

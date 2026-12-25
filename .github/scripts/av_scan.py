@@ -192,7 +192,7 @@ def upload_to_jotti(file_path: Path, locale: str) -> str:
     return match.group(1)
 
 
-def wait_for_scan(job_id: str, locale: str, max_wait: int = 1800) -> dict:
+def wait_for_scan(job_id: str, locale: str, max_wait: int = 300) -> dict:
     deadline = time.time() + max_wait
     last_line = ""
     while time.time() < deadline:
@@ -352,7 +352,7 @@ def main() -> int:
     parser.add_argument("--readme", required=True, type=Path, help="README.md path with AV_SCAN markers")
     parser.add_argument("--release-notes-out", required=True, type=Path, help="Output file for release notes block")
     parser.add_argument("--lang", choices=("en", "ru"), default="en", help="Report language")
-    parser.add_argument("--max-wait", type=int, default=1800, help="Max wait seconds for Jotti scan")
+    parser.add_argument("--max-wait", type=int, default=300, help="Max wait seconds for Jotti scan")
     parser.add_argument("--job-id", default="", help="Optional existing Jotti job ID to poll instead of uploading")
     args = parser.parse_args()
 
@@ -374,8 +374,11 @@ def main() -> int:
         job_id = upload_to_jotti(file_path, locale)
         print(f"Uploaded to Jotti job: {job_id}", flush=True)
 
-    meta = wait_for_scan(job_id, locale, max_wait=args.max_wait)
     report_url = f"{BASE_URL}/{locale}/filescanjob/{job_id}"
+    # Jotti does not start scanning until the report page is loaded at least once.
+    run_curl([report_url], timeout=30)
+
+    meta = wait_for_scan(job_id, locale, max_wait=args.max_wait)
     page = run_curl([report_url], timeout=30)
 
     page_lower = page.lower()
