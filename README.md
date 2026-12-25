@@ -24,6 +24,12 @@ Click the button below, or manually add this repo URL to Morphe Manager: `https:
 | 1 | [**YouTube**](PATCHES.md#youtube-comgoogleandroidyoutube) | 2 | — | [`com.google.android.youtube`](https://play.google.com/store/apps/details?id=com.google.android.youtube) |
 <!-- PATCHES_END -->
 
+## 🛡️ Antivirus Scan
+
+<!-- AV_SCAN_START -->
+_Scan report will be published automatically on release._
+<!-- AV_SCAN_END -->
+
 ### 🛠️ Building locally
 
 - Set JDK 21 and Android SDK (`JAVA_HOME="/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home"`, `ANDROID_HOME="$HOME/Library/Android/sdk"` on macOS).

@@ -2,11 +2,19 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to scan (defaults to latest)'
+        required: false
+        default: ''
   push:
 
 jobs:
   release:
     name: Release
+    outputs:
+      new_release_published: ${{ steps.release.outputs.new_release_published }}
+      new_release_git_tag: ${{ steps.release.outputs.new_release_git_tag }}
     permissions:
       contents: write
       packages: write
@@ -58,13 +66,102 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid clean --no-daemon
 
+  av-scan:
+    name: Antivirus scan
+    needs: release
+    if: ${{ !cancelled() && (needs.release.outputs.new_release_published == 'true' || github.event_name == 'workflow_dispatch') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Resolve release tag and download .mpp
+        id: asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.release.outputs.new_release_git_tag }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="${RELEASE_TAG:-${INPUT_TAG}}"
+          if [ -z "$TAG" ]; then
+            TAG="$(gh release view --json tagName -q .tagName)"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          rm -rf /tmp/av-asset && mkdir -p /tmp/av-asset
+          gh release download "$TAG" -p '*.mpp' -D /tmp/av-asset --clobber
+          ls -la /tmp/av-asset
+
+      - name: Scan release bundle on Jotti
+        id: scan
+        env:
+          TAG: ${{ steps.asset.outputs.tag }}
+        run: |
+          python3 .github/scripts/av_scan.py \
+            --file /tmp/av-asset/*.mpp \
+            --tag "$TAG" \
+            --readme README.md \
+            --release-notes-out /tmp/av-section.md \
+            --lang en
+
+      - name: Update GitHub Release notes
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.asset.outputs.tag }}
+        run: |
+          if [ ! -s /tmp/av-section.md ]; then
+            echo "No AV report generated, skipping release notes update"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os, re, subprocess
+          from pathlib import Path
+
+          tag = os.environ["TAG"]
+          section = Path("/tmp/av-section.md").read_text(encoding="utf-8").strip()
+          body = subprocess.check_output(
+              ["gh", "release", "view", tag, "--json", "body", "-q", ".body"],
+              text=True,
+          ).rstrip()
+          pattern = re.compile(r"<!-- AV_SCAN_START -->.*?<!-- AV_SCAN_END -->", re.S)
+          if pattern.search(body):
+              new_body = pattern.sub(lambda _: section, body, count=1)
+          elif body:
+              new_body = body + "\n\n" + section
+          else:
+              new_body = section
+          Path("/tmp/release-body.md").write_text(new_body + "\n", encoding="utf-8")
+          subprocess.check_call(["gh", "release", "edit", tag, "--notes-file", "/tmp/release-body.md"])
+          PY
+
+      - name: Commit scan report to README.md
+        if: always()
+        env:
+          TAG: ${{ steps.asset.outputs.tag }}
+        run: |
+          if git diff --quiet README.md; then
+            echo "README.md unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "chore: update antivirus scan report for ${TAG} [skip ci]"
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
+
   # Keeps dev in sync with every change to main, with or without a release.
   # This must run after the release job, because release commits do not trigger workflows.
   backmerge:
     name: Back merge main to dev
-    needs: release
+    needs: [release, av-scan]
     # Runs even if the release failed, so the branches stay in sync.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.av-scan.result == 'success' || needs.av-scan.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
