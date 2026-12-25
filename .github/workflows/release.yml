@@ -7,6 +7,10 @@ on:
         description: 'Release tag to scan (defaults to latest)'
         required: false
         default: ''
+      job_id:
+        description: 'Optional existing Jotti job ID to reuse'
+        required: false
+        default: ''
   push:
 
 jobs:
@@ -71,6 +75,7 @@ jobs:
     needs: release
     if: ${{ !cancelled() && (needs.release.outputs.new_release_published == 'true' || github.event_name == 'workflow_dispatch') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     permissions:
       contents: write
     steps:
@@ -100,13 +105,18 @@ jobs:
         id: scan
         env:
           TAG: ${{ steps.asset.outputs.tag }}
+          JOB_ID: ${{ inputs.job_id }}
         run: |
+          EXTRA=()
+          if [ -n "$JOB_ID" ]; then
+            EXTRA+=(--job-id "$JOB_ID")
+          fi
           python3 .github/scripts/av_scan.py \
             --file /tmp/av-asset/*.mpp \
             --tag "$TAG" \
             --readme README.md \
             --release-notes-out /tmp/av-section.md \
-            --lang en
+            --lang en "${EXTRA[@]}"
 
       - name: Update GitHub Release notes
         if: always()

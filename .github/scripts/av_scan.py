@@ -64,14 +64,15 @@ TEXT = {
         "sha256_col": "SHA-256",
         "report_col": "Report",
         "open_report": "Open Jotti report ↗",
-        "result_clean": "Clean (`0/{total}` threats)",
-        "result_decompression_bomb": "No malware detected (`{clean}/{total}` clean; Avast reported `decompression bomb` archive warning)",
-        "result_threat": "**{threats}/{total} threats detected**",
+        "result_clean": "Clean (`0/{checked}` threats)",
+        "result_decompression_bomb": "No malware detected (`{clean}/{checked}` clean; Avast reported `decompression bomb` archive warning)",
+        "result_threat": "**{threats}/{checked} threats detected**",
         "details_summary": "Detailed scan results ({total} antivirus engines)",
         "engine_col": "Engine",
         "sig_col": "Signatures",
         "verdict_col": "Verdict",
         "verdict_clean": "Clean",
+        "verdict_unavailable": "Unsupported / unavailable (`{detail}`)",
         "verdict_warning": "Warning: `{detail}`",
         "verdict_threat": "**Threat: `{detail}`**",
     },
@@ -88,14 +89,15 @@ TEXT = {
         "sha256_col": "SHA-256",
         "report_col": "Отчёт",
         "open_report": "Открыть отчёт на Jotti ↗",
-        "result_clean": "Чисто (`0/{total}` угроз)",
-        "result_decompression_bomb": "Вирусов нет (`{clean}/{total}` чисто; Avast выдал техническое предупреждение `decompression bomb` на сжатие архива)",
-        "result_threat": "**Обнаружены угрозы: `{threats}/{total}`**",
+        "result_clean": "Чисто (`0/{checked}` угроз)",
+        "result_decompression_bomb": "Вирусов нет (`{clean}/{checked}` чисто; Avast выдал техническое предупреждение `decompression bomb` на сжатие архива)",
+        "result_threat": "**Обнаружены угрозы: `{threats}/{checked}`**",
         "details_summary": "Подробные результаты ({total} антивирусов)",
         "engine_col": "Антивирус",
         "sig_col": "Базы",
         "verdict_col": "Вердикт",
         "verdict_clean": "Чисто",
+        "verdict_unavailable": "Не поддерживается (`{detail}`)",
         "verdict_warning": "Предупреждение: `{detail}`",
         "verdict_threat": "**Угроза: `{detail}`**",
     },
@@ -190,7 +192,7 @@ def upload_to_jotti(file_path: Path, locale: str) -> str:
     return match.group(1)
 
 
-def wait_for_scan(job_id: str, locale: str, max_wait: int = 600) -> dict:
+def wait_for_scan(job_id: str, locale: str, max_wait: int = 1800) -> dict:
     deadline = time.time() + max_wait
     last_line = ""
     while time.time() < deadline:
@@ -238,6 +240,8 @@ def parse_report(page: str, job_id: str, meta: dict) -> dict:
         detail = strip_tags(m.group(3))
         if "result-clean" in css_cls:
             kind = "clean"
+        elif "result-unavailable" in css_cls:
+            kind = "unavailable"
         elif eng_id.lower() == "avast" and "decompression bomb" in detail.lower():
             kind = "decompression_bomb"
         elif "result-infected" in css_cls:
@@ -277,21 +281,23 @@ def render_markdown(
     t = TEXT[lang]
     total = len(engines)
     clean_count = sum(1 for e in engines if e["kind"] == "clean")
+    unavailable_count = sum(1 for e in engines if e["kind"] == "unavailable")
+    checked = total - unavailable_count
     bomb_count = sum(1 for e in engines if e["kind"] == "decompression_bomb")
     threat_count = sum(1 for e in engines if e["kind"] == "threat")
 
     if threat_count > 0:
         color = "red"
-        badge_msg = t["badge_threat"].format(threats=threat_count, total=total)
-        result_text = t["result_threat"].format(threats=threat_count, total=total)
+        badge_msg = t["badge_threat"].format(threats=threat_count, total=checked)
+        result_text = t["result_threat"].format(threats=threat_count, checked=checked)
     elif bomb_count > 0:
         color = "brightgreen"
-        badge_msg = t["badge_decompression_bomb"].format(clean=clean_count, total=total)
-        result_text = t["result_decompression_bomb"].format(clean=clean_count, total=total)
+        badge_msg = t["badge_decompression_bomb"].format(clean=clean_count, total=checked)
+        result_text = t["result_decompression_bomb"].format(clean=clean_count, checked=checked)
     else:
         color = "brightgreen"
-        badge_msg = t["badge_clean"].format(clean=clean_count, total=total)
-        result_text = t["result_clean"].format(total=total)
+        badge_msg = t["badge_clean"].format(clean=clean_count, total=checked)
+        result_text = t["result_clean"].format(checked=checked)
 
     badge_url = (
         f"https://img.shields.io/badge/"
@@ -318,6 +324,8 @@ def render_markdown(
     for e in engines:
         if e["kind"] == "clean":
             verdict = t["verdict_clean"]
+        elif e["kind"] == "unavailable":
+            verdict = t["verdict_unavailable"].format(detail=e["detail"] or e["css"])
         elif e["kind"] == "decompression_bomb":
             verdict = t["verdict_warning"].format(detail=e["detail"])
         else:
@@ -344,7 +352,8 @@ def main() -> int:
     parser.add_argument("--readme", required=True, type=Path, help="README.md path with AV_SCAN markers")
     parser.add_argument("--release-notes-out", required=True, type=Path, help="Output file for release notes block")
     parser.add_argument("--lang", choices=("en", "ru"), default="en", help="Report language")
-    parser.add_argument("--max-wait", type=int, default=600, help="Max wait seconds for Jotti scan")
+    parser.add_argument("--max-wait", type=int, default=1800, help="Max wait seconds for Jotti scan")
+    parser.add_argument("--job-id", default="", help="Optional existing Jotti job ID to poll instead of uploading")
     args = parser.parse_args()
 
     file_path = args.file.resolve()
@@ -358,7 +367,7 @@ def main() -> int:
     locale = TEXT[args.lang]["locale"]
     print(f"Scanning {file_path.name} ({hashes['size']} bytes, sha256={hashes['sha256']}) via {locale}", flush=True)
 
-    job_id = find_existing_job(str(hashes["sha256"]), locale)
+    job_id = args.job_id.strip() or find_existing_job(str(hashes["sha256"]), locale)
     if job_id:
         print(f"Reusing existing Jotti job: {job_id}", flush=True)
     else:
